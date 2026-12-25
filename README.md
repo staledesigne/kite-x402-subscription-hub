@@ -81,6 +81,30 @@ const result = engine.processOperation({
 console.log("Execution Digest:", result.payloadDigest);
 ```
 
+### ⚙️ Configuration Validation
+
+`X402SubscriptionHub` validates its configuration at construction and initialization time so that misconfiguration fails fast instead of surfacing later during payment settlement. The following boundary checks are enforced:
+
+| Field | Requirement | Rationale |
+| --- | --- | --- |
+| `agentId` | Non-empty string (trimmed) | Identifies the agent in x402 challenge and receipt payloads. |
+| `accountAddress` | Non-empty, `0x`-prefixed address string | Used as the settlement recipient for every stream period. |
+| `rpcEndpoint` | Non-empty `http(s)` URL | Prevents silent failures when anchoring state digests. |
+| `settlementThreshold` | Positive `bigint` (`> 0n`) | A zero/negative threshold would settle on every operation. |
+| `timeoutMs` | Positive finite number | Guards against unbounded RPC waits. |
+
+The private key passed as the second constructor argument must be a non-empty string; if `process.env.AGENT_PRIVATE_KEY` is undefined, prefer an explicit check over the `!` non-null assertion shown above:
+
+```typescript
+const privateKey = process.env.AGENT_PRIVATE_KEY;
+if (!privateKey) {
+  throw new Error("AGENT_PRIVATE_KEY is required to initialize X402SubscriptionHub");
+}
+const engine = new X402SubscriptionHub(config, privateKey);
+```
+
+Invalid configuration throws a descriptive `Error` naming the offending field, so callers can surface actionable diagnostics to operators rather than failing mid-stream.
+
 ---
 
 ## 🧪 Testing
