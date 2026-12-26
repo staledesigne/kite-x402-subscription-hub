@@ -58,6 +58,16 @@ export class X402PaymentHandler {
    * Generates a signed cryptographic receipt satisfying the x402 challenge
    */
   public generateReceipt(req: X402PaymentRequirement): X402Receipt {
+    if (!req || typeof req.payee !== "string" || req.payee.trim().length === 0) {
+      throw new Error("Invalid x402 requirement: missing payee");
+    }
+    if (typeof req.amount !== "bigint" || req.amount < BigInt(0)) {
+      throw new Error("Invalid x402 requirement: amount must be a non-negative bigint");
+    }
+    if (typeof req.nonce !== "string" || req.nonce.trim().length === 0) {
+      throw new Error("Invalid x402 requirement: missing nonce");
+    }
+
     const receiptId = `rcpt_${crypto.randomBytes(12).toString("hex")}`;
     const timestamp = Date.now();
     const digestPayload = `${receiptId}:${this.accountAddress}:${req.payee}:${req.amount}:${req.nonce}:${timestamp}`;
