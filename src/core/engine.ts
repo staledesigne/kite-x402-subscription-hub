@@ -22,8 +22,7 @@ export class X402SubscriptionHub {
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
-    const payloadStr = JSON.stringify(payload);
-    const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
+    const digest = this.computePayloadDigest(payload);
 
     const record: ExecutionRecord = {
       id,
@@ -47,5 +46,10 @@ export class X402SubscriptionHub {
       if (rec.status === "VERIFIED") verified++;
     }
     return { totalRecords: this.records.size, verifiedCount: verified };
+  }
+
+  private computePayloadDigest(payload: Record<string, unknown>): string {
+    const payloadStr = JSON.stringify(payload);
+    return crypto.createHash("sha256").update(payloadStr).digest("hex");
   }
 }
