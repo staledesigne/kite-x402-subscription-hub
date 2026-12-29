@@ -82,9 +82,19 @@ export class X402SubscriptionHub {
   public getStats(): { totalRecords: number; verifiedCount: number } {
     let verified = 0;
     for (const rec of this.records.values()) {
-      if (rec.status === "VERIFIED") verified++;
+      if (this.isVerified(rec)) verified++;
     }
     return { totalRecords: this.records.size, verifiedCount: verified };
+  }
+
+  /**
+   * Determine whether an execution record has a `VERIFIED` status.
+   *
+   * @param record - Execution record to inspect.
+   * @returns `true` when the record's status is `VERIFIED`, otherwise `false`.
+   */
+  private isVerified(record: ExecutionRecord): boolean {
+    return record.status === "VERIFIED";
   }
 
   /**
