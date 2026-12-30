@@ -17,6 +17,14 @@ function runTests() {
   const engine = new X402SubscriptionHub(config, "mock-private-key-12345");
   engine.initialize();
 
+  // Test 0: Empty operation payload must be rejected at the boundary
+  assert.throws(
+    () => engine.processOperation({ action: "", query: "" }),
+    /action/i,
+    "empty operation payload should be rejected"
+  );
+  assert.strictEqual(engine.getStats().totalRecords, 0, "rejected payload must not create a record");
+
   // Test 1: Operation processing
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
