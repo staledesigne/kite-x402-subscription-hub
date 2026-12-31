@@ -83,3 +83,62 @@ export interface ExecutionRecord {
   /** Payment receipt, present once the execution has been verified. */
   receipt?: X402Receipt;
 }
+
+/**
+ * Returns true when `value` satisfies the `X402PaymentRequirement` shape.
+ *
+ * Used to validate untrusted payloads received from payee agents before a
+ * payment is broadcast; does not check expiry or nonce freshness.
+ */
+export function isX402PaymentRequirement(
+  value: unknown
+): value is X402PaymentRequirement {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    candidate.scheme === "x402" &&
+    (candidate.network === "kite-testnet" ||
+      candidate.network === "kite-mainnet") &&
+    typeof candidate.chainId === "number" &&
+    typeof candidate.payee === "string" &&
+    typeof candidate.amount === "bigint" &&
+    typeof candidate.tokenAddress === "string" &&
+    typeof candidate.nonce === "string" &&
+    typeof candidate.expiry === "number"
+  );
+}
+
+/**
+ * Returns true when `value` satisfies the `X402Receipt` shape.
+ *
+ * Used to validate receipts returned by a payee before releasing a service.
+ */
+export function isX402Receipt(value: unknown): value is X402Receipt {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.receiptId === "string" &&
+    typeof candidate.payer === "string" &&
+    typeof candidate.payee === "string" &&
+    typeof candidate.amount === "bigint" &&
+    typeof candidate.signature === "string" &&
+    typeof candidate.timestamp === "number" &&
+    (candidate.blockNumber === undefined ||
+      typeof candidate.blockNumber === "number")
+  );
+}
+
+/**
+ * Returns true when a payment requirement's `expiry` (seconds) is still in the
+ * future relative to `nowSeconds` (defaults to the current time).
+ */
+export function isValidExpiry(
+  requirement: Pick<X402PaymentRequirement, "expiry">,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): boolean {
+  return requirement.expiry > nowSeconds;
+}
