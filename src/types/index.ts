@@ -85,6 +85,14 @@ export interface ExecutionRecord {
 }
 
 /**
+ * Narrows an unknown value to a plain object record so runtime guards can
+ * safely read candidate fields without repeating the null/typeof check.
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/**
  * Returns true when `value` satisfies the `X402PaymentRequirement` shape.
  *
  * Used to validate untrusted payloads received from payee agents before a
@@ -93,10 +101,10 @@ export interface ExecutionRecord {
 export function isX402PaymentRequirement(
   value: unknown
 ): value is X402PaymentRequirement {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const candidate = value as Record<string, unknown>;
+  const candidate = value;
   return (
     candidate.scheme === "x402" &&
     (candidate.network === "kite-testnet" ||
@@ -116,10 +124,10 @@ export function isX402PaymentRequirement(
  * Used to validate receipts returned by a payee before releasing a service.
  */
 export function isX402Receipt(value: unknown): value is X402Receipt {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const candidate = value as Record<string, unknown>;
+  const candidate = value;
   return (
     typeof candidate.receiptId === "string" &&
     typeof candidate.payer === "string" &&
