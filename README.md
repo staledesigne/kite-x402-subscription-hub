@@ -61,18 +61,25 @@ import { X402SubscriptionHub, X402PaymentHandler } from "@staledesigne/kite-x402
 
 // 1. Configure the Agent
 const config = {
-  agentId: "agent-alpha-01",
-  accountAddress: "0xYourKiteAddress...",
-  rpcEndpoint: "https://rpc-testnet.gokite.ai",
-  settlementThreshold: 1000000n,
-  timeoutMs: 5000,
+  agentId: "agent-alpha-01",            // Identifies this agent in x402 challenges/receipts
+  accountAddress: "0xYourKiteAddress...", // Settlement recipient for every stream period
+  rpcEndpoint: "https://rpc-testnet.gokite.ai", // Kite Chain RPC used to anchor state digests
+  settlementThreshold: 1000000n,        // Minimum accumulated value (in base units) before settling
+  timeoutMs: 5000,                      // Upper bound on any single RPC round-trip
 };
 
 // 2. Initialize the Engine
+//    Validates `config` and the private key, then prepares the settlement
+//    state machine. Throws synchronously on invalid input.
 const engine = new X402SubscriptionHub(config, process.env.AGENT_PRIVATE_KEY!);
 engine.initialize();
 
 // 3. Process an autonomous task
+//    `processOperation` accepts a single operation descriptor:
+//      - `action`:     logical operation name routed to the handler
+//      - `parameters`: action-specific payload (serialized into the digest)
+//    It returns a result whose `payloadDigest` is the tamper-evident digest
+//    anchored on-chain for the operation; persist it if you need an audit trail.
 const result = engine.processOperation({
   action: "agent_inference",
   parameters: { model: "deepseek-r1", context_window: 8192 }
@@ -80,6 +87,11 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+> **Note on `settlementThreshold`:** operations accumulate against the stream
+> balance until the threshold is crossed, at which point a settlement is
+> anchored to Kite Chain. Lower values settle more frequently (higher RPC
+> cost); higher values batch more work per settlement.
 
 ### ⚙️ Configuration Validation
 
